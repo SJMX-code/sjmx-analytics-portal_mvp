@@ -1,0 +1,713 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MVP Portal Analytics - Control CPK Highcharts</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --accent: #0b5cab;
+      --accent-soft: #dbe9f7;
+      --ink: #1f2a37;
+      --muted: #5b6675;
+      --ok: #8dbc4a;
+      --warn: #efd400;
+      --bad: #ca0010;
+      --line-blue: #2b5471;
+      --line-red: #c80815;
+      --line-yellow: #d0ac00;
+      --line-black: #2c2f33;
+      --border: #d6deea;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(160deg, #eef4fb 0%, #f8fbff 45%, #f0f6fd 100%);
+    }
+
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 22px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(15, 52, 96, 0.08);
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      color: #de7f2f;
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 2rem;
+      color: #2d3c4c;
+    }
+
+    .header p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .last-update {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(15, 52, 96, 0.06);
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      color: #2a3b4d;
+      font-size: 1.05rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    label.req::before { content: "* "; }
+
+    input,
+    select,
+    textarea,
+    button {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font: inherit;
+      color: #243446;
+      background: #fff;
+    }
+
+    textarea { min-height: 70px; resize: vertical; }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: 1fr 120px 120px;
+      gap: 8px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn-primary {
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      width: 170px;
+    }
+
+    .btn-primary:hover { filter: brightness(1.05); }
+
+    .status-msg {
+      color: #0c7c59;
+      font-size: 0.9rem;
+      min-height: 20px;
+      text-align: right;
+    }
+
+    .chart-card {
+      padding: 12px 12px 6px;
+    }
+
+    .chart-card h2 {
+      margin: 0;
+      text-align: center;
+      font-size: 2rem;
+      color: var(--line-blue);
+      letter-spacing: 0.4px;
+    }
+
+    .chart-wrap {
+      margin-top: 8px;
+      border: 1px solid #b8c6d7;
+      border-radius: 14px;
+      background: #f5f6f8;
+      overflow-x: auto;
+    }
+
+    #chartContainer {
+      width: 100%;
+      min-width: 1080px;
+      height: 500px;
+      display: block;
+    }
+
+    .records {
+      overflow-x: auto;
+    }
+
+    .records table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .records th,
+    .records td {
+      border-top: 1px solid #d8e0ea;
+      text-align: left;
+      padding: 7px 8px;
+      white-space: nowrap;
+    }
+
+    .records th {
+      color: #425365;
+      font-weight: 600;
+      background: #f6f9fd;
+    }
+
+    @media (max-width: 1020px) {
+      .top-grid { grid-template-columns: 1fr; }
+      .time-grid { grid-template-columns: 1fr; }
+      .header { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="header">
+      <div class="brand">
+        <div class="logo">saljamex</div>
+        <div>
+          <h1>Acidez de humo</h1>
+          <p>Captura de proceso + grafica de control con tema Highcharts</p>
+        </div>
+      </div>
+      <div id="lastUpdate" class="last-update">Ultima actualizacion: --</div>
+    </section>
+
+    <section class="top-grid">
+      <article class="card">
+        <h2>Formulario de captura</h2>
+        <form id="captureForm" class="form-grid">
+          <div class="field full time-grid">
+            <div>
+              <label class="req" for="fechaHora">Fecha y hora</label>
+              <input id="fechaHora" name="fechaHora" type="datetime-local" required />
+            </div>
+            <div>
+              <label class="req" for="hora">Hora</label>
+              <select id="hora" name="hora" required></select>
+            </div>
+            <div>
+              <label class="req" for="minuto">Min</label>
+              <select id="minuto" name="minuto" required></select>
+            </div>
+          </div>
+
+          <div class="field full">
+            <label class="req" for="pasta">Pasta</label>
+            <select id="pasta" name="pasta" required>
+              <option value="">Selecciona pasta</option>
+              <option>CLASICA</option>
+              <option>VIENA 7%</option>
+              <option>JAMON FINO</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="req" for="ph">pH</label>
+            <input id="ph" name="ph" type="number" step="0.01" min="2.8" max="3.8" required />
+          </div>
+
+          <div class="field">
+            <label class="req" for="gasto">Gasto (ml)</label>
+            <input id="gasto" name="gasto" type="number" min="0" step="1" required />
+          </div>
+
+          <div class="field">
+            <label class="req" for="carga">Carga de horno</label>
+            <input id="carga" name="carga" type="number" min="0" step="1" required />
+          </div>
+
+          <div class="field">
+            <label class="req" for="pulsaciones">No Pulsaciones</label>
+            <input id="pulsaciones" name="pulsaciones" type="number" min="0" step="1" required />
+          </div>
+
+          <div class="field full">
+            <label for="observaciones">Ajustes / Observaciones</label>
+            <textarea id="observaciones" name="observaciones"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="pelabilidad">Pelabilidad</label>
+            <select id="pelabilidad" name="pelabilidad">
+              <option value="">Selecciona opcion</option>
+              <option>Buena</option>
+              <option>Media</option>
+              <option>Baja</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="textura">Textura</label>
+            <select id="textura" name="textura">
+              <option value="">Selecciona opcion</option>
+              <option>Firme</option>
+              <option>Suave</option>
+              <option>Muy suave</option>
+            </select>
+          </div>
+
+          <div class="field full actions">
+            <div id="statusMsg" class="status-msg"></div>
+            <button type="submit" class="btn-primary">Enviar</button>
+          </div>
+        </form>
+      </article>
+
+      <article class="card records">
+        <h2>Ultimos registros capturados</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Pasta</th>
+              <th>pH</th>
+              <th>Gasto</th>
+              <th>Carga</th>
+              <th>Pulsaciones</th>
+              <th>Obs.</th>
+            </tr>
+          </thead>
+          <tbody id="capturesBody"></tbody>
+        </table>
+      </article>
+    </section>
+
+    <section class="card chart-card">
+      <h2>ACIDEZ DE HUMO</h2>
+      <div class="chart-wrap">
+        <div id="chartContainer" role="img" aria-label="Grafico de control CPK"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="https://code.highcharts.com/stock/highstock.js"></script>
+  <script>
+    let CONTROL_LIMITS = {
+      LSE: 3.32,
+      LSC: 3.26,
+      STD: 3.20,
+      LIC: 3.14,
+      LIE: 3.08
+    };
+
+    const controlTimes = [
+      "9:09","9:30","9:32","9:44","10:08","11:00","11:15","12:00","12:10","12:40",
+      "13:00","13:25","13:40","14:30","15:00","15:22","16:00","16:15","17:00","18:00",
+      "18:20","18:45","19:00","19:20","19:50","20:05","20:20","21:00","21:30","21:45",
+      "22:00","22:30","23:00","23:15","23:55","0:05","0:15","0:40","1:00","1:40",
+      "2:10","2:25","2:55","3:05","3:15","4:00","4:15","4:55","5:10","6:00",
+      "6:30","7:00","8:00","8:30","9:00"
+    ];
+
+    const controlValues = [
+      3.27,3.30,3.18,3.18,3.12,3.12,3.15,3.12,3.12,3.12,
+      3.03,3.15,3.15,3.15,3.03,3.15,3.18,3.15,3.15,3.21,
+      3.18,3.15,3.24,3.15,3.15,3.24,3.21,3.21,3.30,3.21,
+      3.21,3.21,3.24,3.21,3.24,3.24,3.21,3.24,3.21,3.21,
+      3.24,3.21,3.24,3.24,3.21,3.24,3.21,3.24,3.21,3.21,
+      3.24,3.21,3.21,3.18,3.21
+    ];
+
+    const captureRows = [];
+    const API_CAPTURES = "/api/captures/";
+    const API_CONTROL_SERIES = "/api/control-series/";
+    const captureForm = document.getElementById("captureForm");
+    const capturesBody = document.getElementById("capturesBody");
+    const chartContainer = document.getElementById("chartContainer");
+    const statusMsg = document.getElementById("statusMsg");
+    const lastUpdate = document.getElementById("lastUpdate");
+
+    function asIso(value) {
+      if (!value) return null;
+      return value.length === 16 ? `${value}:00` : value;
+    }
+
+    function fillTimeSelectors() {
+      const h = document.getElementById("hora");
+      const m = document.getElementById("minuto");
+      for (let i = 0; i < 24; i += 1) {
+        const op = document.createElement("option");
+        op.value = String(i).padStart(2, "0");
+        op.textContent = String(i).padStart(2, "0");
+        h.appendChild(op);
+      }
+      for (let i = 0; i < 60; i += 5) {
+        const op = document.createElement("option");
+        op.value = String(i).padStart(2, "0");
+        op.textContent = String(i).padStart(2, "0");
+        m.appendChild(op);
+      }
+    }
+
+    function setNowDefault() {
+      const now = new Date();
+      now.setSeconds(0, 0);
+      const local = new Date(now.getTime() - (now.getTimezoneOffset() * 60000));
+      document.getElementById("fechaHora").value = local.toISOString().slice(0, 16);
+      document.getElementById("hora").value = String(now.getHours()).padStart(2, "0");
+      document.getElementById("minuto").value = String(Math.floor(now.getMinutes() / 5) * 5).padStart(2, "0");
+    }
+
+    function fmt(num) {
+      return Number(num).toFixed(2);
+    }
+
+    function buildControlData() {
+      return controlValues.map((v, i) => {
+        const label = controlTimes[i] || "2026-02-19T00:00:00";
+        const parsed = Date.parse(label);
+        const ts = Number.isNaN(parsed) ? Date.now() + (i * 60000) : parsed;
+        return [ts, Number(v)];
+      });
+    }
+
+    function hydrateFromApi(captures, series) {
+      captureRows.length = 0;
+      captures.forEach((item) => {
+        captureRows.push({
+          fechaHora: item.captured_at,
+          pasta: item.pasta,
+          ph: Number(item.ph),
+          gasto: item.gasto,
+          carga: item.carga,
+          pulsaciones: item.pulsaciones,
+          observaciones: item.observaciones || ""
+        });
+      });
+
+      if (series && Array.isArray(series.points) && series.points.length) {
+        controlTimes.length = 0;
+        controlValues.length = 0;
+        series.points.forEach((row) => {
+          controlTimes.push(row[0]);
+          controlValues.push(Number(row[1]));
+        });
+      } else {
+        controlTimes.length = 0;
+        controlValues.length = 0;
+        captureRows
+          .slice()
+          .reverse()
+          .forEach((row) => {
+            controlTimes.push(row.fechaHora);
+            controlValues.push(Number(row.ph));
+          });
+      }
+
+      if (series && series.limits) {
+        CONTROL_LIMITS = series.limits;
+      }
+    }
+
+    async function loadFromApi() {
+      try {
+        const [capturesRes, seriesRes] = await Promise.all([
+          fetch(`${API_CAPTURES}?limit=300`),
+          fetch(API_CONTROL_SERIES)
+        ]);
+
+        if (!capturesRes.ok || !seriesRes.ok) {
+          throw new Error("No se pudieron cargar datos del backend.");
+        }
+
+        const capturesData = await capturesRes.json();
+        const seriesData = await seriesRes.json();
+        hydrateFromApi(capturesData, seriesData);
+      } catch (error) {
+        statusMsg.textContent = "Usando datos demo. Backend sin respuesta.";
+      }
+    }
+
+    function renderChart() {
+      if (typeof Highcharts === "undefined") {
+        chartContainer.innerHTML = "<p style='padding:16px;color:#b00020;'>No se pudo cargar Highcharts desde CDN.</p>";
+        return;
+      }
+
+      Highcharts.setOptions({
+        chart: {
+          style: {
+            fontFamily: "Segoe UI, Tahoma, sans-serif"
+          }
+        },
+        lang: {
+          numericSymbols: null
+        }
+      });
+
+      let lineData = buildControlData();
+      if (!lineData.length) {
+        lineData = [
+          [new Date(2026, 1, 19, 9, 0, 0, 0).getTime(), 3.20],
+          [new Date(2026, 1, 19, 9, 30, 0, 0).getTime(), 3.22],
+          [new Date(2026, 1, 19, 10, 0, 0, 0).getTime(), 3.19],
+        ];
+      }
+      const maxIndex = lineData.length - 1;
+      const safe = (idx) => Math.min(Math.max(idx, 0), maxIndex);
+      const markIndexes = [0, 1, 26];
+      const markNames = ["CLASICA", "VIENA 7%", "CLASICA"];
+      const markPoints = markIndexes.map((idx, i) => ({
+        x: lineData[safe(idx)][0],
+        y: lineData[safe(idx)][1],
+        name: markNames[i]
+      }));
+
+      Highcharts.stockChart("chartContainer", {
+        chart: {
+          backgroundColor: "#f5f6f8",
+          spacingTop: 16,
+          spacingLeft: 8,
+          spacingRight: 24
+        },
+        title: { text: null },
+        credits: { enabled: false },
+        legend: { enabled: false },
+        rangeSelector: { enabled: false },
+        navigator: {
+          enabled: true,
+          height: 36,
+          maskFill: "rgba(11, 92, 171, 0.14)",
+          series: {
+            color: "#8fa4bb",
+            lineWidth: 1
+          }
+        },
+        scrollbar: {
+          enabled: true,
+          barBackgroundColor: "#c7d1dc",
+          barBorderColor: "#b8c5d3",
+          buttonBackgroundColor: "#d8e0ea",
+          trackBackgroundColor: "#eef2f7"
+        },
+        xAxis: {
+          type: "datetime",
+          labels: {
+            rotation: -80,
+            style: { color: "#4c5968", fontSize: "11px", fontWeight: "600" }
+          },
+          lineColor: "#8d9399",
+          tickLength: 0
+        },
+        yAxis: {
+          min: 3.0,
+          max: 3.4,
+          tickInterval: 0.1,
+          title: { text: null },
+          gridLineColor: "#b6bcc2",
+          gridLineDashStyle: "Dash",
+          labels: { style: { color: "#546170", fontSize: "12px" } },
+          plotLines: [
+            { value: CONTROL_LIMITS.LSE, color: "#c80815", width: 4, zIndex: 2, label: { text: "LSE", align: "right", x: 44, style: { color: "#c80815", fontStyle: "italic", fontWeight: "700" } } },
+            { value: CONTROL_LIMITS.LSC, color: "#d0ac00", width: 4, zIndex: 2, label: { text: "LSC", align: "right", x: 44, style: { color: "#d0ac00", fontStyle: "italic", fontWeight: "700" } } },
+            { value: CONTROL_LIMITS.STD, color: "#2c2f33", width: 4, zIndex: 2, label: { text: "STD", align: "right", x: 44, style: { color: "#2c2f33", fontStyle: "italic", fontWeight: "700" } } },
+            { value: CONTROL_LIMITS.LIC, color: "#d0ac00", width: 4, zIndex: 2, label: { text: "LIC", align: "right", x: 44, style: { color: "#d0ac00", fontStyle: "italic", fontWeight: "700" } } },
+            { value: CONTROL_LIMITS.LIE, color: "#c80815", width: 4, zIndex: 2, label: { text: "LIE", align: "right", x: 44, style: { color: "#c80815", fontStyle: "italic", fontWeight: "700" } } }
+          ]
+        },
+        tooltip: {
+          shared: true,
+          valueDecimals: 2
+        },
+        plotOptions: {
+          series: {
+            animation: false
+          }
+        },
+        series: [
+          {
+            type: "line",
+            name: "pH",
+            data: lineData,
+            color: "#2b5471",
+            lineWidth: 5,
+            marker: {
+              enabled: true,
+              radius: 5,
+              fillColor: "#d8dde1",
+              lineColor: "#305671",
+              lineWidth: 2
+            }
+          },
+          {
+            type: "scatter",
+            name: "Notas",
+            data: markPoints,
+            color: "#274f6e",
+            marker: { radius: 0 },
+            dataLabels: {
+              enabled: true,
+              formatter: function () { return this.point.name; },
+              backgroundColor: "#274f6e",
+              borderRadius: 5,
+              padding: 5,
+              style: { color: "#ffffff", fontSize: "10px", fontWeight: "700" },
+              y: -18
+            },
+            tooltip: { pointFormat: "<b>{point.name}</b>" }
+          }
+        ]
+      });
+    }
+
+    function renderCaptureRows() {
+      if (!captureRows.length) {
+        capturesBody.innerHTML = "<tr><td colspan='7'>Sin registros nuevos</td></tr>";
+        return;
+      }
+
+      capturesBody.innerHTML = captureRows
+        .slice()
+        .reverse()
+        .slice(0, 12)
+        .map((r) => `
+          <tr>
+            <td>${r.fechaHora}</td>
+            <td>${r.pasta}</td>
+            <td>${fmt(r.ph)}</td>
+            <td>${r.gasto}</td>
+            <td>${r.carga}</td>
+            <td>${r.pulsaciones}</td>
+            <td>${r.observaciones || "-"}</td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    function markUpdate() {
+      const now = new Date();
+      const date = now.toLocaleDateString("es-MX");
+      const time = now.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+      lastUpdate.textContent = `Ultima actualizacion: ${date} ${time}`;
+    }
+
+    function refreshAll() {
+      renderChart();
+      renderCaptureRows();
+      markUpdate();
+    }
+
+    captureForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const data = new FormData(captureForm);
+      const phValue = Number(data.get("ph"));
+
+      if (Number.isNaN(phValue) || phValue <= 0) {
+        statusMsg.textContent = "El valor de pH no es valido.";
+        return;
+      }
+
+      const payload = {
+        captured_at: asIso(data.get("fechaHora")),
+        pasta: data.get("pasta"),
+        ph: phValue,
+        gasto: Number(data.get("gasto")),
+        carga: Number(data.get("carga")),
+        pulsaciones: Number(data.get("pulsaciones")),
+        observaciones: data.get("observaciones") || "",
+        pelabilidad: data.get("pelabilidad") || "",
+        textura: data.get("textura") || ""
+      };
+
+      try {
+        const response = await fetch(API_CAPTURES, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          throw new Error("Error al guardar.");
+        }
+
+        await loadFromApi();
+        refreshAll();
+        statusMsg.textContent = "Registro guardado en la base de datos.";
+        captureForm.reset();
+        setNowDefault();
+      } catch (error) {
+        statusMsg.textContent = "No se pudo guardar en backend.";
+      }
+
+      setTimeout(() => {
+        statusMsg.textContent = "";
+      }, 3000);
+    });
+
+    async function bootstrap() {
+      fillTimeSelectors();
+      setNowDefault();
+      await loadFromApi();
+      refreshAll();
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
